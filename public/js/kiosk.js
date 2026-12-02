@@ -1,4 +1,4 @@
-/* js/kiosk.js — public ticketing; reprint & paper are admin-role gated */
+/* js/kiosk.js — public ticketing routed to the default print station; reprint targets any station */
 const $=id=>document.getElementById(id);
 let busy=false,backTimer=null,takenNo=null,shownAt=0,rpTicket=null;
 
@@ -10,6 +10,8 @@ onState(s=>{
   $('heroSub').textContent=s.settings.subtitle;
   $('note').textContent=s.settings.note;
   $('ppCur').textContent=(s.settings.paper==='58')?'58mm':'80mm';
+  const def=defaultStationId();
+  $('kStation').textContent=t('ps.printer')+': '+(def?stationLabel(def):t('ps.none'));
   const w=waiting(),counters=(s.settings.counters||[]).length||1,avg=s.settings.avgMinutes||3;
   $('statWait').textContent=w.length;
   $('statEst').textContent=Math.ceil(w.length*avg/counters);
@@ -18,6 +20,9 @@ onState(s=>{
     $('tvAhead').textContent=ahead;
     $('tvEst').textContent=Math.ceil(ahead*avg/counters);
   }
+  const sel=$('rpStation'),cur=sel.value,list=stationsArr();
+  sel.innerHTML=list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.nameZh?' '+esc(x.nameZh):'')+' · '+esc(x.token)+'</option>').join('');
+  sel.value=(cur&&stationById(cur))?cur:(def||'');
 });
 
 $('takeBtn').onclick=async()=>{
@@ -27,10 +32,12 @@ $('takeBtn').onclick=async()=>{
   try{
     const x=await takeTicket();
     takenNo=x.no;shownAt=Date.now();
+    const def=defaultStationId();
     $('tvNum').textContent=x.label;
     $('tvMeta').textContent=t('k.session')+' '+STATE.session.prefix+' · '+x.time;
+    $('tvStation').textContent=t('ps.printer')+': '+(def?stationLabel(def):t('ps.none'));
     $('homeView').style.display='none';$('ticketView').style.display='flex';
-    remotePrint(x,false).then(()=>toast(t('k.sent'))).catch(()=>toast(t('k.sentFail')));
+    remotePrint(x,false,def).then(()=>toast(t('k.sent'))).catch(()=>toast(t('k.sentFail')));
     let sec=10;
     $('backCount').textContent=t('k.tapReturn',{s:sec});
     clearInterval(backTimer);
@@ -55,7 +62,7 @@ $('ppBack1').onclick=goHome;
 $('pp80').onclick=async()=>{if(!guardAdmin())return;try{await saveSettings({paper:'80'});toast(t('k.paperSaved'));}catch(e){werr(e);}};
 $('pp58').onclick=async()=>{if(!guardAdmin())return;try{await saveSettings({paper:'58'});toast(t('k.paperSaved'));}catch(e){werr(e);}};
 
-/* ===== Reprint (admin only) ===== */
+/* ===== Reprint (admin only, station selectable) ===== */
 $('btnReprint').onclick=()=>{
   $('homeView').style.display='none';$('reprintView').style.display='flex';
   $('rpPreview').style.display='none';
@@ -79,8 +86,10 @@ $('rpItems').onclick=e=>{
 };
 $('rpPrint').onclick=async()=>{
   if(!rpTicket||!guardAdmin())return;
+  const target=$('rpStation').value;
+  if(!target)return toast(t('ps.needStation'));
   if(!confirm(t('k.reprintQ',{l:rpTicket.label})))return;
-  try{await remotePrint(rpTicket,true);toast(t('k.sent'));}catch(e){werr(e);}
+  try{await remotePrint(rpTicket,true,target);toast(t('k.sent'));}catch(e){werr(e);}
   $('rpPreview').style.display='none';$('rpList').style.display='block';
 };
 document.addEventListener('langchange',()=>I18N.apply());
