@@ -2,12 +2,65 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Printer 列印端</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/lang.css">
+<style>
+.qp{border-color:var(--acl);box-shadow:var(--sh2);position:relative;overflow:hidden}
+.qp::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--acs),transparent 58%);pointer-events:none}
+.qp>*{position:relative}
+.qp-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.qp-head h3{border:0;padding:0;margin:0;font-size:16px}
+.qp-body{display:grid;grid-template-columns:1fr minmax(240px,320px);gap:18px;align-items:stretch}
+.qp-read{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.qp-l{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.qp-num{font:700 clamp(56px,9vw,96px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--acd);letter-spacing:.02em;margin:4px 0}
+.qp-num.hit{animation:qppop .5s var(--e)}
+@keyframes qppop{0%{transform:scale(.86);color:var(--ac)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.qp-meta{font:12px var(--mono);color:var(--muted);min-height:18px}
+.qp-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.qp-act{display:flex;flex-direction:column;gap:10px}
+.qp-take{flex:1;min-height:150px;border-radius:var(--r);background:var(--ac);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:clamp(24px,3.4vw,34px);font-weight:600;box-shadow:0 12px 30px rgba(10,99,204,.3);transition:background .15s,transform .1s}
+.qp-take:hover{background:var(--acd)}
+.qp-take:active{transform:translateY(2px)}
+.qp-take:disabled{opacity:.55;pointer-events:none}
+.qp-kbd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;opacity:.92}
+.qp-kbd kbd{font:600 11px var(--mono);background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);border-radius:5px;padding:2px 8px}
+.qp-flash{position:absolute;inset:0;background:var(--ac);opacity:0;pointer-events:none}
+.qp-flash.on{animation:qpflash .45s var(--e)}
+@keyframes qpflash{0%{opacity:.14}100%{opacity:0}}
+@media(max-width:760px){.qp-body{grid-template-columns:1fr}.qp-take{min-height:120px}}
+</style>
 </head><body class="auth-locked" data-terminal="printer">
 <div class="topbar">
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span data-i18n="app.printer"></span></div>
   <div class="right"><span class="chip" id="sessChip"></span></div>
 </div>
 <main class="admin-wrap">
+  <div class="card qp">
+    <span class="qp-flash" id="qpFlash"></span>
+    <div class="qp-head">
+      <h3 data-i18n="qp.title"></h3>
+      <span class="spacer"></span>
+      <button id="btnBeep" class="btn ghost mini" type="button"><span class="dot on" id="beepDot"></span><span id="beepTxt"></span></button>
+    </div>
+    <div class="qp-body">
+      <div class="qp-read">
+        <div class="qp-l" data-i18n="qp.last"></div>
+        <div class="qp-num" id="qpNum">—</div>
+        <div class="qp-meta" id="qpMeta"></div>
+        <div class="qp-stats">
+          <span class="tag"><span data-i18n="qp.waiting"></span> <b id="qpWait">0</b></span>
+          <span class="tag" id="qpSess">—</span>
+        </div>
+      </div>
+      <div class="qp-act">
+        <button id="btnTake" class="qp-take" type="button" aria-keyshortcuts="Space">
+          <span data-i18n="qp.take"></span>
+          <span class="qp-kbd"><kbd>Space</kbd><span data-i18n="qp.hint"></span></span>
+        </button>
+        <button id="btnReprintLast" class="btn gray" type="button" data-i18n="qp.reprint"></button>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <h3 data-i18n="c.status"></h3>
     <div class="row"><span class="dot" id="dot"></span><b id="statusText" style="font-size:16px" data-i18n="pr.connecting"></b></div>
