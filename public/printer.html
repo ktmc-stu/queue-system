@@ -34,6 +34,40 @@
   <div class="right"><span class="chip" id="sessChip"></span></div>
 </div>
 <main class="admin-wrap">
+  <div class="card st-card">
+    <div class="row">
+      <h3 style="border:0;padding:0;margin:0" data-i18n="a.stations"></h3>
+      <span class="spacer"></span>
+      <span class="pill off" id="stPill"><span class="dot" id="stDot"></span><span id="stPillTxt"></span></span>
+    </div>
+    <div id="stBound" style="display:none;margin-top:12px">
+      <div class="row">
+        <span class="st-name" id="stName"></span>
+        <span class="st-token" id="stToken"></span>
+        <span class="spacer"></span>
+        <button class="btn ghost sm" id="btnStChange" type="button" data-i18n="ps.change"></button>
+      </div>
+      <p class="muted" style="margin-top:8px" data-i18n="ps.queueOnly"></p>
+      <div class="st-warn" id="stWarn" style="display:none"><span data-i18n="ps.warnOther"></span></div>
+    </div>
+    <div id="stSetup" style="display:none;margin-top:12px">
+      <p class="muted" data-i18n="ps.bindHint"></p>
+      <div class="row" style="margin-top:10px">
+        <select id="stSel" style="flex:1;min-width:220px"></select>
+        <button class="btn" id="btnStBind" type="button" data-i18n="ps.bind"></button>
+      </div>
+      <div id="stNone" class="help" style="display:none;margin-top:10px" data-i18n="ps.noStations"></div>
+      <div id="stCreate" style="display:none;margin-top:12px">
+        <div class="g">
+          <div><label data-i18n="ps.name"></label><input id="stNewName" data-ph="ps.namePh"></div>
+          <div><label data-i18n="ps.nameZh"></label><input id="stNewZh" data-ph="ps.nameZhPh"></div>
+          <div><label data-i18n="ps.token"></label><input id="stNewToken" data-ph="ps.tokenPh" style="text-transform:uppercase"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn gray" id="btnStCreate" type="button" data-i18n="ps.createBind"></button></div>
+      </div>
+    </div>
+  </div>
+
   <div class="card qp">
     <span class="qp-flash" id="qpFlash"></span>
     <div class="qp-head">
@@ -49,6 +83,7 @@
         <div class="qp-stats">
           <span class="tag"><span data-i18n="qp.waiting"></span> <b id="qpWait">0</b></span>
           <span class="tag" id="qpSess">—</span>
+          <span class="tag"><span data-i18n="ps.jobs"></span> <b id="qpJobs">0</b></span>
         </div>
       </div>
       <div class="qp-act">
@@ -84,6 +119,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/auth.js"></script><script src="js/common.js"></script>
-<script src="js/printer.js"></script>
+<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/i18n-station.js"></script>
+<script src="js/auth.js"></script><script src="js/common.js"></script><script src="js/printer.js"></script>
 </body></html>
