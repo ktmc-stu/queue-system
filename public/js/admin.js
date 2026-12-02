@@ -1,11 +1,11 @@
-/* js/admin.js — Head Admin / Admin console (with Ticket Design page) */
+/* js/admin.js — Head Admin / Admin console: stations, ticket design, queue control */
 (function(){
-const PAGES=['overview','session','announce','counters','texts','ticket','print','tickets','users','audit','settings'];
+const PAGES=['overview','session','announce','counters','stations','texts','ticket','print','tickets','users','audit','settings'];
 const S={user:null,profile:null,role:'staff',canManage:false,isHead:false,started:false,
   page:'overview',uFilter:'pending',tFilter:'waiting',aView:'live',
   users:{},admins:{},audit:[],sessions:{},presence:{},
   loaded:{},errors:{},counts:{},runtime:[],bannerHidden:false,refs:{},
-  formLoaded:false,freeImage:null,ueUid:null,udUid:null,udBusy:false,dgScope:null,dgBusy:false};
+  formLoaded:false,freeImage:null,ueUid:null,udUid:null,udBusy:false,dgScope:null,dgBusy:false,stUid:null};
 const $=id=>document.getElementById(id);
 const fmtDT=ts=>ts?new Date(ts).toLocaleString('en-GB'):'—';
 const fmtD=ts=>ts?new Date(ts).toLocaleDateString('en-GB'):'—';
@@ -59,6 +59,8 @@ function renderOverview(){
   const mu=mergedUsers(),pend=Object.values(mu).filter(u=>u.status==='pending').length;
   $('ovPend').textContent=S.isHead?pend:'—';
   const ub=$('userBdg');if(ub){ub.textContent=pend;ub.hidden=!pend||!S.isHead;}
+  const list=stationsArr(),sOn=list.filter(stationOnline).length;
+  const sb=$('stBdg');if(sb){sb.textContent=sOn+'/'+list.length;sb.hidden=!list.length;}
   const np=STATE.nowPlaying;
   $('npDot').className='dot'+(np?' on':'');
   const txt=np?t('an.nowPlaying',{l:np.label,c:counterById(np.counter).name}):t('an.notPlaying');
@@ -82,12 +84,40 @@ function renderForms(){
 }
 function renderCounters(){
   const cs=counters();
-  const sel=$('manCounter');
-  sel.innerHTML=cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' '+esc(c.nameZh)+'</option>').join('');
+  $('manCounter').innerHTML=cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' '+esc(c.nameZh)+'</option>').join('');
   paintTable('counterList',['c.name','co.nameZh','c.actions'],cs.map(c=>
     '<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.nameZh)+'</td><td><div class="row" style="margin:0">'
     +'<a class="btn gray mini" href="counter.html?id='+encodeURIComponent(c.id)+'" target="_blank" rel="noopener">'+esc(t('c.open'))+'</a>'
     +'<button class="btn bad mini" data-act="delcounter" data-k="'+esc(c.id)+'">'+esc(t('c.remove'))+'</button></div></td></tr>').join(''),t('co.none'));
+}
+function stationOptions(sel,keep){
+  const list=stationsArr(),cur=keep?sel.value:'';
+  sel.innerHTML=list.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+(s.nameZh?' '+esc(s.nameZh):'')+' · '+esc(s.token)+'</option>').join('');
+  sel.value=(cur&&stationById(cur))?cur:(defaultStationId()||'');
+}
+function renderStations(){
+  if(!STATE)return;
+  const list=stationsArr(),def=defaultStationId();
+  if(!$('nsToken').value)$('nsToken').value='P'+(list.length+1);
+  stationOptions($('fpStation'),true);
+  const fs=stationById($('fpStation').value);
+  $('fpStationPill').className='pill'+(fs&&stationOnline(fs)?'':' off');
+  $('fpStationDot').className='dot'+(fs&&stationOnline(fs)?' on':'');
+  $('fpStationTxt').textContent=fs?t(stationOnline(fs)?'c.online':'c.offline'):t('ps.none');
+  paintTable('stBody',['ps.name','ps.nameZh','ps.token','c.status','ps.device','ps.jobs','c.actions'],list.map(s=>{
+    const on=stationOnline(s),isDef=s.id===def;
+    const status='<span class="pill'+(on?'':' off')+'"><span class="dot'+(on?' on':'')+'"></span>'+esc(t(on?'c.online':'c.offline'))+'</span>'
+      +(isDef?' <span class="ust approved">'+esc(t('ps.default'))+'</span>':'');
+    const dev=s.email?esc(s.email):'<span class="muted">—</span>';
+    let acts='<div class="row" style="margin:0">';
+    if(!isDef)acts+='<button class="btn ok mini" data-act="defstation" data-k="'+esc(s.id)+'">'+esc(t('ps.setDefault'))+'</button>';
+    acts+='<a class="btn gray mini" href="printer.html" target="_blank" rel="noopener">'+esc(t('ps.open'))+'</a>'
+      +'<button class="btn gray mini" data-act="editstation" data-k="'+esc(s.id)+'">'+esc(t('c.edit'))+'</button>'
+      +'<button class="btn bad mini" data-act="delstation" data-k="'+esc(s.id)+'">'+esc(t('c.delete'))+'</button></div>';
+    return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.nameZh||'')+'</td><td><span class="st-token">'+esc(s.token||'—')+'</span></td>'
+      +'<td>'+status+'</td><td>'+dev+'<div class="uid">'+esc(fmtDT(s.lastSeen))+'</div></td>'
+      +'<td class="mono">'+stationJobs(s.id)+'</td><td>'+acts+'</td></tr>';
+  }).join(''),t('ps.none'));
 }
 function renderTickets(){
   const all=ticketsArr().sort((a,b)=>b.no-a.no);
@@ -167,9 +197,8 @@ function renderBanner(){
 }
 function renderEverything(){
   safe(renderForms,'forms');safe(renderOverview,'overview');safe(renderCounters,'counters');
-  safe(renderTickets,'tickets');safe(renderUsers,'users');safe(renderAudit,'audit');
-  safe(renderTicketPreview,'ticketPreview');
-  safe(renderDiag,'diag');safe(renderBanner,'banner');
+  safe(renderStations,'stations');safe(renderTickets,'tickets');safe(renderUsers,'users');safe(renderAudit,'audit');
+  safe(renderTicketPreview,'ticketPreview');safe(renderDiag,'diag');safe(renderBanner,'banner');
 }
 
 /* ---------- head-only listeners ---------- */
@@ -188,6 +217,17 @@ function attachHead(){
   bind('sessions',db.ref('sessions').limitToLast(400),s=>{S.sessions=s.val()||{};});
   bind('presence',db.ref('presence'),s=>{S.presence=s.val()||{};});
 }
+
+/* ---------- station modal ---------- */
+function openSt(id){
+  const s=stationById(id);if(!s)return;
+  S.stUid=id;
+  $('stWho').textContent=s.name+' · '+(s.token||'');
+  $('stEName').value=s.name||'';$('stENameZh').value=s.nameZh||'';$('stEToken').value=s.token||'';
+  $('stMsg').textContent='';$('stMsg').className='status';
+  $('stModal').classList.add('on');setTimeout(()=>$('stEName').focus(),30);
+}
+function closeSt(){$('stModal').classList.remove('on');S.stUid=null;}
 
 /* ---------- user edit / delete modals ---------- */
 function openUe(uid){
@@ -249,6 +289,11 @@ function resizeImage(file,maxW,cb){
     img.src=e.target.result;
   };
   reader.readAsDataURL(file);
+}
+function fpTarget(){
+  const id=$('fpStation').value;
+  if(!id){toast(t('ps.needStation'));return null;}
+  return id;
 }
 
 /* ---------- ticket designer ---------- */
@@ -364,6 +409,52 @@ function wire(){
     try{await saveSettings({counters:counters().filter(x=>x.id!==id)});toast(t('co.removed'));}catch(e){werr(e);}
   };
 
+  /* stations */
+  $('btnAddStation').onclick=async()=>{
+    if(!guard())return;
+    const name=$('nsName').value.trim(),nameZh=$('nsNameZh').value.trim(),token=$('nsToken').value.trim().toUpperCase();
+    if(!name||!token)return toast(t('ps.needBoth'));
+    if(stationsArr().some(s=>String(s.token||'').toUpperCase()===token))return toast(t('ps.exists'));
+    try{
+      const first=!stationsArr().length;
+      const ref=await stateRef.child('stations').push({name,nameZh:nameZh||name,token,createdAt:Date.now(),lastSeen:0});
+      if(first)await saveSettings({defaultStation:ref.key});
+      $('nsName').value='';$('nsNameZh').value='';$('nsToken').value='';
+      toast(t('ps.added'));
+    }catch(e){werr(e);}
+  };
+  $('stBody').onclick=async e=>{
+    const b=e.target.closest('button[data-act]');if(!b)return;
+    const id=b.dataset.k,a=b.dataset.act,s=stationById(id);if(!s)return;
+    if(a==='editstation'){openSt(id);return;}
+    if(!guard())return;
+    if(a==='defstation'){
+      try{await saveSettings({defaultStation:id});toast(t('ps.defaultSet'));}catch(x){werr(x);}
+    }
+    if(a==='delstation'){
+      if(!confirm(t('ps.delQ')))return;
+      try{
+        const upd={},all=(STATE&&STATE.printQueue)||{};
+        Object.entries(all).forEach(([k,j])=>{if(j&&j.station===id)upd['printQueue/'+k+'/station']=null;});
+        if(STATE.settings.defaultStation===id)upd['settings/defaultStation']=null;
+        upd['stations/'+id]=null;
+        await stateRef.update(upd);
+        toast(t('ps.deleted'));
+      }catch(x){werr(x);}
+    }
+  };
+  $('stCancel').onclick=closeSt;
+  $('stModal').addEventListener('click',e=>{if(e.target===$('stModal'))closeSt();});
+  $('stSave').onclick=async()=>{
+    if(!guard()||!S.stUid)return;
+    const name=$('stEName').value.trim(),nameZh=$('stENameZh').value.trim(),token=$('stEToken').value.trim().toUpperCase();
+    if(!name||!token)return toast(t('ps.needBoth'));
+    if(stationsArr().some(s=>s.id!==S.stUid&&String(s.token||'').toUpperCase()===token))return toast(t('ps.exists'));
+    try{await stateRef.child('stations/'+S.stUid).update({name,nameZh:nameZh||name,token});closeSt();toast(t('ps.edited'));}
+    catch(x){$('stMsg').textContent=t('c.fail')+': '+(x.message||x);$('stMsg').className='status err';}
+  };
+  $('fpStation').onchange=()=>safe(renderStations,'stations');
+
   /* texts & paper */
   $('btnSave').onclick=async()=>{
     if(!guard())return;
@@ -384,31 +475,35 @@ function wire(){
   $('btnClearImg').onclick=()=>{S.freeImage=null;$('freeImage').value='';$('freeImgPreview').style.display='none';};
   $('btnFreePrint').onclick=async()=>{
     if(!guard())return;
+    const target=fpTarget();if(!target)return;
     const text=$('freeText').value.trim();
     if(!text&&!S.freeImage)return toast(t('fp.needContent'));
     if(!confirm(t('fp.sendQ')))return;
     const copies=Math.max(1,Math.min(10,+$('freeCopies').value||1));
-    try{await stateRef.child('printQueue').push({type:'free',text,image:S.freeImage,copies,createdAt:Date.now(),done:false});toast(t('k.sent'));}catch(e){werr(e);}
+    try{await pushPrintJob({type:'free',text,image:S.freeImage,copies},target);toast(t('k.sent'));}catch(e){werr(e);}
   };
   $('btnQTest').onclick=async()=>{
     if(!guard())return;
+    const target=fpTarget();if(!target)return;
     if(!confirm(t('fp.qTestQ')))return;
-    try{await stateRef.child('printQueue').push({type:'free',text:'TEST 測試列印\n'+nowLabel(),image:null,copies:1,createdAt:Date.now(),done:false});toast(t('fp.testSent'));}catch(e){werr(e);}
+    try{await pushPrintJob({type:'free',text:'TEST 測試列印\n'+nowLabel(),image:null,copies:1},target);toast(t('fp.testSent'));}catch(e){werr(e);}
   };
   $('btnQLast').onclick=async()=>{
     if(!guard())return;
+    const target=fpTarget();if(!target)return;
     const ts=ticketsArr().sort((a,b)=>b.no-a.no);
     if(!ts.length)return toast(t('fp.noTickets'));
     const x=ts[0];
     if(!confirm(t('fp.qLastQ',{l:x.label})))return;
-    try{await remotePrint(x,true);toast(t('fp.reprintSent',{l:x.label}));}catch(e){werr(e);}
+    try{await remotePrint(x,true,target);toast(t('fp.reprintSent',{l:x.label}));}catch(e){werr(e);}
   };
   $('btnQList').onclick=async()=>{
     if(!guard())return;
+    const target=fpTarget();if(!target)return;
     const w=waiting();
     if(!w.length)return toast(t('fp.noWaiting'));
     if(!confirm(t('fp.qListQ')))return;
-    try{await stateRef.child('printQueue').push({type:'waitlist',items:w.map(x=>({l:x.label,t:(x.time||'').slice(11,16)})),session:STATE.session.prefix,createdAt:Date.now(),done:false});toast(t('fp.listSent'));}catch(e){werr(e);}
+    try{await pushPrintJob({type:'waitlist',items:w.map(x=>({l:x.label,t:(x.time||'').slice(11,16)})),session:STATE.session.prefix},target);toast(t('fp.listSent'));}catch(e){werr(e);}
   };
 
   /* tickets filter */
@@ -499,7 +594,10 @@ function wire(){
         const snap=await (sc==='all'?stateRef:stateRef.child('tickets')).once('value');
         download('backup-'+sc+'-'+Date.now()+'.json',{scope:sc,exportedAt:new Date().toISOString(),data:snap.val()||{}});
       }
-      if(sc==='all')await stateRef.set(DEFAULTS);
+      if(sc==='all'){
+        const keep=STATE.stations||{},keepDef=STATE.settings.defaultStation||null;
+        await stateRef.set(Object.assign({},DEFAULTS,{stations:keep,settings:Object.assign({},DEFAULTS.settings,{defaultStation:keepDef})}));
+      }
       else await clearTickets();
       S.dgBusy=false;closeDg();toast(sc==='all'?t('c.deleted'):t('c.cleared'));
     }catch(x){S.dgBusy=false;$('dgCancel').disabled=false;$('dgInput').disabled=false;
@@ -507,10 +605,10 @@ function wire(){
   };
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape')return;
-    closeUe();closeUd();closeDg();
+    closeSt();closeUe();closeUd();closeDg();
   });
   document.addEventListener('langchange',()=>{I18N.apply();renderEverything();if(S.profile)$('acRole').value=roleLabel(S.profile.role);applyRoleGates();});
-  setInterval(()=>{safe(renderOverview,'overview');if(S.page==='audit')safe(renderAudit,'audit');},15000);
+  setInterval(()=>{safe(renderOverview,'overview');safe(renderStations,'stations');if(S.page==='audit')safe(renderAudit,'audit');},15000);
 }
 
 /* ---------- boot ---------- */
