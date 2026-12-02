@@ -20,6 +20,7 @@
     <button id="btnReprint" class="btn gray lg">REPRINT<span class="hk">重印憑條</span></button>
     <button id="btnPaper" class="btn gray lg">PAPER<span class="hk">紙張設定</span></button>
   </div>
+  <span class="tag" id="kStation">—</span>
   <div class="k-note" id="note"></div>
 </div>
 
@@ -35,6 +36,7 @@
     <div class="k-stat"><small>Est. wait 預計等候 Minutes</small><span id="tvEst">—</span></div>
   </div>
   <div class="k-note">Please keep this ticket and watch for the display announcement. 請保留此籌號，並留意顯示屏廣播。憑條將於打印機處自動印出。 Your slip will be printed automatically at the printer station.</div>
+  <span class="tag" id="tvStation">—</span>
   <div class="k-back" id="backCount"></div>
 </div>
 
@@ -46,6 +48,10 @@
     <div id="rpItems" style="display:flex;flex-wrap:wrap;gap:8px"></div>
   </div>
   <div class="card" id="rpPreview" style="display:none;max-width:420px;width:100%">
+    <div style="margin-bottom:12px;text-align:left">
+      <label data-i18n="ps.target"></label>
+      <select id="rpStation"></select>
+    </div>
     <div id="rpPrevBody"></div>
     <div class="row" style="margin-top:14px;justify-content:center">
       <button id="rpPrint" class="btn ok">Print 確定列印</button>
@@ -73,6 +79,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/auth.js"></script><script src="js/common.js"></script>
-<script src="js/kiosk.js"></script>
+<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/i18n-station.js"></script>
+<script src="js/auth.js"></script><script src="js/common.js"></script><script src="js/kiosk.js"></script>
 </body></html>
