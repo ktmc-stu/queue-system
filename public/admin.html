@@ -15,9 +15,10 @@
     <button data-page="session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lbl" data-i18n="a.session"></span></button>
     <button data-page="announce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg><span class="lbl" data-i18n="a.announce"></span></button>
     <button data-page="counters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span class="lbl" data-i18n="a.counters"></span></button>
+    <button data-page="stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="lbl" data-i18n="a.stations"></span><span class="bdg ac" id="stBdg" hidden>0</span></button>
     <button data-page="texts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span class="lbl" data-i18n="a.texts"></span></button>
     <button data-page="ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg><span class="lbl" data-i18n="a.ticket"></span></button>
-    <button data-page="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span class="lbl" data-i18n="a.print"></span></button>
+    <button data-page="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg><span class="lbl" data-i18n="a.print"></span></button>
     <button data-page="tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg><span class="lbl" data-i18n="a.tickets"></span></button>
     <div class="grp" data-i18n="g.manage"></div>
     <button data-page="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span class="lbl" data-i18n="a.users"></span><span class="bdg" id="userBdg" hidden>0</span></button>
@@ -44,7 +45,7 @@
       <div class="card"><div class="row"><span class="dot" id="npDot"></span><span id="ovNow" class="muted"></span></div></div>
       <div class="ql">
         <button data-goto="session"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b data-i18n="a.session"></b><small data-i18n="ql.session"></small></span></button>
-        <button data-goto="announce"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span><span><b data-i18n="a.announce"></b><small data-i18n="ql.announce"></small></span></button>
+        <button data-goto="stations"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span><span><b data-i18n="a.stations"></b><small data-i18n="ql.stations"></small></span></button>
         <button data-goto="tickets"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/></svg></span><span><b data-i18n="a.tickets"></b><small data-i18n="ql.tickets"></small></span></button>
         <button data-goto="users" id="qlUsers"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span><b data-i18n="a.users"></b><small data-i18n="ql.users"></small></span></button>
       </div>
@@ -105,6 +106,20 @@
         </div>
         <div class="row" style="margin-top:10px"><button class="btn" id="btnAddCounter" data-i18n="co.add"></button></div>
         <div class="scroll" style="margin-top:14px"><table><tbody id="counterList"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="page" id="pg-stations">
+      <div class="phead"><h2 data-i18n="a.stations"></h2><p data-i18n="d.stations"></p></div>
+      <div class="card">
+        <div class="g">
+          <div><label data-i18n="ps.name"></label><input id="nsName" data-ph="ps.namePh"></div>
+          <div><label data-i18n="ps.nameZh"></label><input id="nsNameZh" data-ph="ps.nameZhPh"></div>
+          <div><label data-i18n="ps.token"></label><input id="nsToken" data-ph="ps.tokenPh" style="text-transform:uppercase"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="btnAddStation" data-i18n="ps.add"></button></div>
+        <div class="scroll" style="margin-top:14px"><table><tbody id="stBody"></tbody></table></div>
+        <div class="help" style="margin-top:12px" data-i18n="ps.bindHint"></div>
       </div>
     </section>
 
@@ -187,6 +202,10 @@
     <section class="page" id="pg-print">
       <div class="phead"><h2 data-i18n="a.print"></h2><p data-i18n="d.print"></p></div>
       <div class="card">
+        <div class="st-target">
+          <label data-i18n="ps.target"></label>
+          <div class="row"><select id="fpStation" style="flex:1;min-width:220px"></select><span class="pill off" id="fpStationPill"><span class="dot" id="fpStationDot"></span><span id="fpStationTxt"></span></span></div>
+        </div>
         <p class="muted" data-i18n="fp.desc"></p>
         <label data-i18n="fp.text"></label><textarea id="freeText" rows="4" data-ph="fp.textPh"></textarea>
         <label style="margin-top:12px" data-i18n="fp.image"></label>
@@ -277,6 +296,18 @@
   </main>
 </div>
 
+<div class="scrim" id="stModal"><div class="modal" role="dialog" aria-modal="true">
+  <span class="eyebrow" data-i18n="a.stations"></span>
+  <h3 data-i18n="ps.edit"></h3><p class="muted" id="stWho"></p>
+  <div class="g">
+    <div><label data-i18n="ps.name"></label><input id="stEName"></div>
+    <div><label data-i18n="ps.nameZh"></label><input id="stENameZh"></div>
+    <div><label data-i18n="ps.token"></label><input id="stEToken" style="text-transform:uppercase"></div>
+  </div>
+  <p class="status" id="stMsg"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn gray" id="stCancel" data-i18n="c.cancel"></button><button class="btn" id="stSave" data-i18n="c.save"></button></div>
+</div></div>
+
 <div class="scrim" id="ueModal"><div class="modal" role="dialog" aria-modal="true">
   <span class="eyebrow" data-i18n="a.users"></span>
   <h3 data-i18n="u.editTitle"></h3><p class="muted" id="ueWho"></p>
@@ -310,6 +341,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/auth.js"></script><script src="js/common.js"></script>
+<script src="js/config.js"></script><script src="js/i18n.js"></script><script src="js/i18n-station.js"></script>
+<script src="js/auth.js"></script><script src="js/common.js"></script>
 <script src="js/tts.js"></script><script src="js/admin.js"></script>
 </body></html>
