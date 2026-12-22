@@ -1,16 +1,25 @@
-/* qauth.js — Username or Email login guard (drop-in, no other file changes) */
+/* qauth.js — Username or Email login guard (Improved Error Handling) */
 window.QAuth = (function () {
   var DB = 'https://ktmc-queue-system-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  function isEmail(s) { return s.indexOf('@') >= 0; }
+  // 檢查是否為 Email (包含 @)
+  function isEmail(s) { return s && s.indexOf('@') > 0; }
   function key(s) { return s.trim().toLowerCase(); }
 
   function resolveEmail(id) {
-    if (isEmail(id)) return Promise.resolve(id.trim());
+    id = id.trim();
+    // 如果是 Email，直接返回，不查詢資料庫
+    if (isEmail(id)) {
+      return Promise.resolve(id);
+    }
+    // 如果不是 Email，當作 Username 查詢
     return fetch(DB + '/usernames/' + encodeURIComponent(key(id)) + '.json')
-      .then(function (r) { return r.json(); })
+      .then(function (r) { 
+        if (!r.ok) throw new Error('Network error');
+        return r.json(); 
+      })
       .then(function (j) {
-        if (!j || !j.email) throw new Error('找不到用戶名 Username not found');
+        if (!j || !j.email) throw new Error('找不到此用戶名，請直接使用 Email 登入 (Username not found, please use your Email)');
         return j.email;
       });
   }
@@ -29,7 +38,7 @@ window.QAuth = (function () {
       '<div style="background:#fff;padding:32px;border-radius:12px;width:360px;box-shadow:0 20px 25px -5px rgba(0,0,0,.1)">' +
       '<h3 style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#1e293b">KTMC Queue 登入</h3>' +
       '<label style="font-size:13px;color:#64748b;font-weight:500">帳號 (Email 或 Username)</label>' +
-      '<input id="qa-id" style="width:100%;margin:6px 0 16px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" autocomplete="username">' +
+      '<input id="qa-id" style="width:100%;margin:6px 0 16px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" autocomplete="username" placeholder="name@example.com">' +
       '<label style="font-size:13px;color:#64748b;font-weight:500">密碼 Password</label>' +
       '<input id="qa-pw" type="password" style="width:100%;margin:6px 0 20px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" autocomplete="current-password">' +
       '<div id="qa-err" style="color:#ef4444;font-size:13px;min-height:18px;margin-bottom:10px"></div>' +
@@ -42,15 +51,29 @@ window.QAuth = (function () {
       var pw = document.getElementById('qa-pw').value;
       var errEl = document.getElementById('qa-err');
       var btn = document.getElementById('qa-ok');
+      
+      if (!id || !pw) {
+        errEl.textContent = '請輸入帳號和密碼 Please enter ID and password';
+        return;
+      }
+
       errEl.textContent = '';
       btn.disabled = true; btn.textContent = '驗證中...';
+      
       resolveEmail(id).then(function (email) {
         return firebase.auth().signInWithEmailAndPassword(email, pw);
       }).then(function () {
         hideOverlay();
       }).catch(function (err) {
         var msg = (err && err.message) || '登入失敗';
-        if (msg.indexOf('auth/') >= 0) msg = '帳號或密碼錯誤 Invalid credentials';
+        // 翻譯常見的 Firebase 錯誤，讓使用者知道確切原因
+        if (msg.indexOf('auth/invalid-credential') >= 0 || msg.indexOf('auth/wrong-password') >= 0 || msg.indexOf('auth/user-not-found') >= 0) {
+          msg = 'Email 或密碼錯誤 (Invalid email or password)';
+        } else if (msg.indexOf('auth/too-many-requests') >= 0) {
+          msg = '嘗試次數過多，請稍後再試 (Too many attempts)';
+        } else if (msg.indexOf('Username not found') >= 0) {
+          msg = '找不到此用戶名，請直接使用 Email 登入';
+        }
         errEl.textContent = msg;
         btn.disabled = false; btn.textContent = '登入 Sign in';
       });
@@ -73,15 +96,5 @@ window.QAuth = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  function setUsername(uid, name, email) {
-    var k = key(name);
-    var t = firebase.auth().currentUser;
-    return (t ? t.getIdToken() : Promise.resolve(null)).then(function (tok) {
-      var q = tok ? '?auth=' + tok : '';
-      return fetch(DB + '/usernames/' + encodeURIComponent(k) + '.json' + q, { method: 'PUT', body: JSON.stringify({ uid: uid, email: email }) })
-        .then(function () { return fetch(DB + '/users/' + uid + '/username.json' + q, { method: 'PUT', body: JSON.stringify(k) }); });
-    });
-  }
-
-  return { resolveEmail: resolveEmail, setUsername: setUsername };
+  return {};
 })();
