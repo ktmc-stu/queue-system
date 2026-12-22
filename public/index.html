@@ -1,372 +1,218 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KTMC Queue System Portal</title>
-    <!-- 引入 Tailwind CSS 用於快速構建美觀的 UI -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* 自定義一些簡單的過渡動畫 */
-        .fade-in { animation: fadeIn 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    </style>
-</head>
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+<!doctype html><html lang="zh-HK"><head>
+<!doctype html><html lang="zh-Hant-HK"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queue System 排隊系統</title><link rel="stylesheet" href="css/style.css">
+</head><body>
+<div id="ktmcLogin" style="position:fixed; inset:0; background:linear-gradient(180deg,#f8fafc,#eef2f7); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px">
+  <div class="card" style="max-width:400px; width:100%; text-align:center">
+    <h3 style="border:none; padding:0; font-size:24px; margin-bottom:8px" id="ktmcLoginTitle">🔒 Login Required 需要登入</h3>
+    <p style="margin:0 0 4px" id="ktmcLoginDesc">請輸入密碼</p>
+    <p class="muted" style="margin:0 0 16px; font-size:13px" id="ktmcLoginDescEn">Enter the password to continue</p>
+    <input type="password" id="ktmcLoginPw" placeholder="Password 密碼" style="width:100%; text-align:center; font-size:18px; padding:14px">
+    <button id="ktmcLoginBtn" style="width:100%; margin-top:14px; font-size:16px; padding:14px">登入 Login</button>
+    <p id="ktmcLoginErr" style="margin-top:12px; color:#dc2626; font-weight:600; min-height:20px"></p>
+  </div>
+</div>
+<div class="topbar"><span>KTMC Queue System 排隊系統</span><span class="chip">Live 即時</span></div>
+<div class="admin-wrap">
+  <div class="card center" style="text-align:center">
+    <h3 style="border:none; padding:0; font-size:24px">Welcome 歡迎使用</h3>
+    <p class="muted">Choose a station 選擇終端</p>
+  </div>
+  <div class="btn-grid">
+    <a href="kiosk.html"><button style="width:100%">REMOTE KIOSK<br><span class="hk">遙距取號機</span></button></a>
+    <a href="printer.html"><button class="btn-red" style="width:100%">PRINTER<br><span class="hk">列印機</span></button></a>
+    <a href="display.html"><button class="btn-green" style="width:100%">DISPLAY<br><span class="hk">顯示屏</span></button></a>
+    <button id="btnCounters" class="btn-amber" style="width:100%">COUNTER<br><span class="hk">櫃位選擇</span></button>
+    <a href="admin.html"><button class="btn-gray" style="width:100%">ADMIN<br><span class="hk">管理</span></button></a>
+  </div>
+  <div class="card" id="counterPick" style="display:none">
+    <h3>Choose Counter 選擇櫃位</h3>
+    <div class="btn-grid" id="counterList"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<title>KTMC Queue · 排隊叫號系統</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/lang.css">
+<style>
+:root{--pnav:60px}
+html{scroll-padding-top:calc(var(--pnav) + 18px)}
+.portal-nav{position:fixed;top:0;left:0;right:0;height:var(--pnav);z-index:900;display:flex;align-items:center;gap:14px;padding:0 clamp(14px,4vw,40px);background:rgba(255,255,255,.96);border-bottom:1px solid transparent;transition:.2s}
+.portal-nav.scrolled{border-bottom-color:var(--line);box-shadow:0 6px 20px rgba(15,35,64,.07)}
+.portal-nav .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;min-width:0}
+.portal-nav .mark{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--ac);color:#fff;flex:none}
+.portal-nav .mark svg{width:15px;height:15px}
+.portal-nav small{display:block;font-size:10.5px;font-weight:400;color:var(--faint);letter-spacing:.04em}
+.navlinks{display:flex;gap:2px;margin-left:auto}
+.navlinks a{padding:8px 12px;font-size:13.5px;font-weight:500;color:var(--muted)}
+.navlinks a:hover{color:var(--text);text-decoration:none}
+.navlinks a.on{color:var(--acd);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.portal-nav .right{display:flex;align-items:center;gap:8px;flex:none}
+.clock{font:12px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.portal{max-width:1140px;margin:0 auto;padding:calc(var(--pnav) + 44px) clamp(14px,4vw,40px) 64px}
+.portal section{margin-bottom:70px}
+.portal h1{font-size:clamp(32px,5vw,50px);line-height:1.1;letter-spacing:-.025em;margin:14px 0}
+.portal h1 .accent{color:var(--ac)}
+.portal h2{font-size:clamp(21px,2.6vw,27px);margin:6px 0}
+.lede{color:var(--muted);font-size:15px;max-width:640px;margin:0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.hero{display:grid;grid-template-columns:1.2fr .9fr;gap:38px;align-items:center}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:30px;border-top:1px solid var(--line)}
+.stat{padding:15px 16px 4px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .n{font:500 25px var(--mono);font-variant-numeric:tabular-nums}
+.stat.ac .n{color:var(--ac)}.stat.ok .n{color:var(--ok)}
+.stat .l{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-top:2px}
+.hero-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);padding:24px}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tagline{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.call-preview{background:#0b1220;border-radius:12px;padding:20px;margin:18px 0 12px;text-align:center;color:#f8fafc}
+.call-preview .cp-l{font-size:10.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8fa3c8}
+.call-preview .cp-n{font:700 56px/1.1 var(--mono);color:#fbbf24;margin:6px 0 2px}
+.call-preview .cp-c{font-size:14px;color:#aecbfa;font-weight:600}
+.wchips{display:flex;gap:6px;flex-wrap:wrap}
+.wchips span{font:600 12px var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink2)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(276px,1fr));gap:14px}
+.station{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;transition:.15s}
+.station:hover{border-color:var(--acl);box-shadow:var(--sh2)}
+.st-top{display:flex;align-items:center;gap:9px}
+.st-name{font-weight:600;font-size:15px}
+.st-token{margin-left:auto;font:11px var(--mono);color:var(--acd);background:var(--acs);border:1px solid var(--acl);padding:2px 8px;border-radius:5px}
+.st-meta{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.meta{font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:3px 8px;border-radius:5px}
+.st-foot{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:11px}
+.empty{grid-column:1/-1;text-align:center;padding:42px 20px;border:1px dashed var(--line2);border-radius:12px;color:var(--muted)}
+.launch{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.lc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px;transition:.15s}
+.lc:hover{border-color:var(--acl);box-shadow:var(--sh2)}
+.lc-top{display:flex;align-items:center}
+.lc .ic{width:38px;height:38px;border:1px solid var(--acl);border-radius:9px;display:grid;place-items:center;color:var(--ac);background:var(--acs)}
+.lc .ic svg{width:18px;height:18px}
+.lc .idx{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+.lc h3{margin:2px 0 0;font-size:19px;border:0;padding:0}
+.lc p{margin:0;font-size:13.5px;color:var(--muted)}
+.lc .btn{align-self:flex-start;margin-top:auto}
+.setup{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}
+.steps{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 22px}
+.step{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .num{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font:500 14px var(--mono);color:var(--acd);border:1px solid var(--acl);background:var(--acs)}
+.step b{display:block;font-size:14.5px}
+.step p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.batbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;position:sticky;top:calc(var(--pnav) + 16px)}
+.batbox .hd{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.batbox .hd b{font:600 13px var(--mono)}
+.batbox .hd .sub{margin-left:auto;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.batbox pre{margin:0;font:11px/1.65 var(--mono);white-space:pre-wrap;word-break:break-all;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;max-height:250px;overflow:auto;color:var(--ink2)}
+.pfoot{border-top:1px solid var(--line);padding:22px clamp(14px,4vw,40px);display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--muted);font-size:12.5px;max-width:1140px;margin:0 auto}
+.health{display:inline-flex;align-items:center;gap:7px;font-weight:500}
+.health i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.health.ok i{background:var(--ok)}.health.ok{color:var(--ok)}
+.health.bad i{background:var(--bd)}.health.bad{color:var(--bd)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s var(--e),transform .5s var(--e)}
+.reveal.in{opacity:1;transform:none}
+body.auth-locked .portal-nav .right,body.auth-locked .pfoot{visibility:hidden}
+@media(max-width:940px){.hero,.launch,.setup{grid-template-columns:1fr}.batbox{position:static}.navlinks{display:none}.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(odd){border-left:0;padding-left:0}.stat{border-top:1px solid var(--line)}.stat:nth-child(-n+2){border-top:0}}
+@media(max-width:560px){.stats{grid-template-columns:1fr}.stat{border-left:0;padding:12px 0}.stat:first-child{border-top:0}.clock{display:none}.hero-cta .btn{flex:1}}
+</style>
+</head><body class="auth-locked">
+<nav class="portal-nav" id="nav">
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></span><span><span data-i18n="app.portal"></span><small data-i18n="app.sub"></small></span></div>
+  <div class="navlinks"><a href="#overview" class="on" data-i18n="a.overview"></a><a href="#counters" data-i18n="a.counters"></a><a href="#launch" data-i18n="po.launch"></a><a href="#setup" data-i18n="po.steps"></a></div>
+  <div class="right"><span class="clock" id="clock">--:--:--</span><a class="btn sm" href="admin.html" data-i18n="po.openAdmin"></a></div>
+</nav>
 
-    <!-- 頂部導航欄 -->
-    <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex justify-between items-center">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">Q</div>
-            <h1 class="text-xl font-bold text-gray-900">KTMC Queue System</h1>
-        </div>
-        <div id="user-info" class="flex items-center gap-4">
-            <div class="text-right">
-                <div id="user-email" class="text-sm font-medium text-gray-900">Loading...</div>
-                <div id="user-role" class="text-xs text-blue-600 font-semibold uppercase">Role</div>
-            </div>
-            <button id="btn-logout" class="px-3 py-1.5 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition">登出</button>
-        </div>
-    </header>
+<main class="portal">
+  <section id="overview" class="hero reveal">
+    <div>
+      <span class="eyebrow" data-i18n="po.eyebrow"></span>
+      <h1><span data-i18n="po.h1a"></span><br><span class="accent" data-i18n="po.h1b"></span></h1>
+      <p class="lede" data-i18n="po.lede"></p>
+      <div class="hero-cta">
+        <a class="btn" href="kiosk.html" data-i18n="app.kiosk"></a>
+        <a class="btn ghost" href="display.html" data-i18n="app.display"></a>
+        <a class="btn ghost" href="printer.html" data-i18n="app.printer"></a>
+        <a class="btn ghost" href="admin.html" data-i18n="app.admin"></a>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="stWait">0</div><div class="l" data-i18n="s.waiting"></div></div>
+        <div class="stat ac"><div class="n" id="stServ">0</div><div class="l" data-i18n="s.serving"></div></div>
+        <div class="stat"><div class="n" id="stIssued">0</div><div class="l" data-i18n="s.issued"></div></div>
+        <div class="stat ok"><div class="n" id="stOn">0/0</div><div class="l" data-i18n="s.online"></div></div>
+      </div>
+    </div>
+    <div class="hero-card">
+      <div class="hero-top"><span class="tagline" data-i18n="po.preview"></span><span class="chip" id="sessChip">—</span></div>
+      <div class="call-preview"><div class="cp-l" data-i18n="po.nowCalling"></div><div class="cp-n" id="cpNum">—</div><div class="cp-c" id="cpCounter">—</div></div>
+      <div class="wchips" id="wchips"></div>
+      <p class="muted" style="margin-top:12px" data-i18n="po.previewNote"></p>
+    </div>
+  </section>
 
-    <!-- 主內容區域 -->
-    <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
-        
-        <!-- 狀態概覽卡片 -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in">
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-sm font-medium text-gray-500">當前時段 (Session)</h3>
-                <p id="stat-session" class="text-3xl font-bold text-gray-900 mt-2">-</p>
-            </div>
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-sm font-medium text-gray-500">等候中 (Waiting)</h3>
-                <p id="stat-waiting" class="text-3xl font-bold text-orange-600 mt-2">0</p>
-            </div>
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h3 class="text-sm font-medium text-gray-500">已發籌號 (Issued)</h3>
-                <p id="stat-issued" class="text-3xl font-bold text-blue-600 mt-2">0</p>
-            </div>
-        </div>
+  <section id="counters" class="reveal">
+    <div class="sec-head"><div><span class="eyebrow" data-i18n="po.board"></span><h2 data-i18n="po.counters"></h2><p class="lede" data-i18n="po.countersLede"></p></div><a class="btn ghost sm" href="admin.html#counters" data-i18n="po.manage"></a></div>
+    <div class="board" id="board"><div class="empty" data-i18n="po.loading"></div></div>
+  </section>
 
-        <!-- 快速操作區 -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 fade-in">
-            <h2 class="text-lg font-bold mb-4">快速操作 (Quick Actions)</h2>
-            <div class="flex flex-wrap gap-4">
-                <button id="btn-take" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow transition">
-                    模擬取號 (Take Ticket)
-                </button>
-                <button id="btn-refresh" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg transition">
-                    刷新數據 (Refresh)
-                </button>
-            </div>
-            <p id="action-msg" class="mt-3 text-sm text-green-600 hidden"></p>
-        </div>
+  <section id="launch" class="reveal">
+    <div class="sec-head"><div><span class="eyebrow" data-i18n="po.ends"></span><h2 data-i18n="po.launch"></h2></div></div>
+    <div class="launch">
+      <div class="lc"><div class="lc-top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></span><span class="idx">01</span></div><h3 data-i18n="app.kiosk"></h3><p data-i18n="po.kioskDesc"></p><a class="btn ghost sm" href="kiosk.html" data-i18n="c.open"></a></div>
+      <div class="lc"><div class="lc-top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><span class="idx">02</span></div><h3 data-i18n="app.counter"></h3><p data-i18n="po.counterDesc"></p><a class="btn ghost sm" href="#counters" data-i18n="c.open"></a></div>
+      <div class="lc"><div class="lc-top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="idx">03</span></div><h3 data-i18n="app.display"></h3><p data-i18n="po.displayDesc"></p><a class="btn ghost sm" href="display.html" data-i18n="c.open"></a></div>
+      <div class="lc"><div class="lc-top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span><span class="idx">04</span></div><h3 data-i18n="app.printer"></h3><p data-i18n="po.printerDesc"></p><a class="btn ghost sm" href="printer.html" data-i18n="c.open"></a></div>
+      <div class="lc"><div class="lc-top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="idx">05</span></div><h3 data-i18n="app.admin"></h3><p data-i18n="po.adminDesc"></p><a class="btn ghost sm" href="admin.html" data-i18n="po.openAdmin"></a></div>
+    </div>
+  </section>
 
-        <!-- 管理員專屬區域：用戶管理 -->
-        <div id="admin-section" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 fade-in">
-            <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
-                用戶與權限管理 (User Management)
-                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-normal">Admin / Head Only</span>
-            </h2>
-            
-            <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <h3 class="text-sm font-bold text-gray-700 mb-2">設置用戶登入名稱 (Set Username)</h3>
-                <p class="text-xs text-gray-500 mb-3">允許用戶使用自定義名稱（而非電子郵件）進行登入。名稱必須唯一且為小寫。</p>
-                <div class="flex gap-2">
-                    <input id="input-uid" type="text" placeholder="User UID" class="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <input id="input-email" type="text" placeholder="User Email" class="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <input id="input-username" type="text" placeholder="New Username (e.g. john)" class="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <button id="btn-set-username" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-md transition">綁定</button>
-                </div>
-            </div>
+  <section id="setup" class="reveal">
+    <div class="sec-head"><div><span class="eyebrow" data-i18n="po.deploy"></span><h2 data-i18n="po.steps"></h2></div></div>
+    <div class="setup">
+      <div class="steps">
+        <div class="step"><span class="num">1</span><div><b data-i18n="po.s1"></b><p data-i18n="po.s1d"></p></div></div>
+        <div class="step"><span class="num">2</span><div><b data-i18n="po.s2"></b><p data-i18n="po.s2d"></p></div></div>
+        <div class="step"><span class="num">3</span><div><b data-i18n="po.s3"></b><p data-i18n="po.s3d"></p></div></div>
+        <div class="step"><span class="num">4</span><div><b data-i18n="po.s4"></b><p data-i18n="po.s4d"></p></div></div>
+        <div class="step"><span class="num">5</span><div><b data-i18n="po.s5"></b><p data-i18n="po.s5d"></p></div></div>
+      </div>
+      <div class="batbox">
+        <div class="hd"><b>StartQueuePrinter.bat</b><span class="sub" data-i18n="po.batch"></span></div>
+        <pre id="batCode"></pre>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="dlBat" data-i18n="po.bat"></button><button class="btn ghost sm" id="cpBat" data-i18n="c.copy"></button></div>
+      </div>
+    </div>
+  </section>
+</main>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UID</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
-                        </tr>
-                    </thead>
-                    <tbody id="users-table-body" class="bg-white divide-y divide-gray-200">
-                        <!-- 動態生成 -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<footer class="pfoot"><span data-i18n="po.footer"></span><span class="health" id="health"><i></i><span data-i18n="po.wait"></span></span></footer>
+<div class="toast" id="toast"></div>
 
-    </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/common.js"></script>
+<script>
+/* 啟動操作密碼驗證 Enable operation password check */
+bindLoginForm(false);
+if (!KTMC_USER_AUTHED) { window.onAfterLogin = () => location.reload(); }
 
-    <!-- ========================================== -->
-    <!-- 1. 內嵌 QAuth 登入守衛模組 (原 qauth.js) -->
-    <!-- ========================================== -->
-    <script>
-    window.QAuth = (function () {
-        var API = 'AIzaSyDMBiSM4oGSDE3khRISIxthDCJJTLaxxm8';
-        var DB  = 'https://ktmc-queue-system-default-rtdb.asia-southeast1.firebasedatabase.app';
-        function isEmail(s) { return s.indexOf('@') >= 0; }
-        function key(s) { return s.trim().toLowerCase(); }
-        function jfetch(url, opt) { return fetch(url, opt).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
-        
-        function resolveEmail(id) {
-            if (isEmail(id)) return Promise.resolve(id.trim());
-            return jfetch(DB + '/usernames/' + encodeURIComponent(key(id)) + '.json').then(function (r) {
-                if (!r.ok || !r.j || !r.j.email) throw new Error('找不到用戶名 Username not found');
-                return r.j.email;
-            });
-        }
+onState(s => {
+  const cs = (s.settings.counters || []);
+  document.getElementById('counterList').innerHTML = cs.map(c =>
+    `<a href="counter.html?id=${c.id}"><button class="btn-amber" style="width:100%">${c.name}<br><span class="hk">${c.nameZh}</span></button></a>`
+  ).join('') || '<p class="muted">No counters 暫無櫃位</p>';
+});
 
-        function signIn(id, pass) {
-            return resolveEmail(id).then(function (email) {
-                return jfetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + API, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email, password: pass, returnSecureToken: true })
-                }).then(function (r) {
-                    if (!r.ok) throw new Error((r.j && r.j.error && r.j.error.message) || 'Login failed');
-                    return { token: r.j.idToken, uid: r.j.localId, email: email, refresh: r.j.refreshToken };
-                });
-            });
-        }
-
-        function profile(token, uid) {
-            return Promise.all([
-                jfetch(DB + '/users/' + uid + '.json?auth=' + token),
-                jfetch(DB + '/admins/' + uid + '.json?auth=' + token)
-            ]).then(function (rs) {
-                var u = rs[0].j || {}, a = rs[1].j;
-                var role = u.role || ''; if (a === true) role = 'head';
-                var status = (role === 'head' || role === 'admin') ? 'approved' : (u.status || 'none');
-                return { token: token, uid: uid, email: u.email || '', name: u.name || '', username: u.username || '',
-                         role: role, status: status, approved: status === 'approved',
-                         isAdmin: role === 'admin' || role === 'head', isHead: role === 'head' };
-            });
-        }
-
-        function save(s) { localStorage.setItem('qauth_session', JSON.stringify(s)); }
-        
-        function trySession() {
-            var s = null; try { s = JSON.parse(localStorage.getItem('qauth_session') || 'null'); } catch (e) { }
-            if (!s || !s.refresh) return Promise.resolve(null);
-            return jfetch('https://securetoken.googleapis.com/v1/token?key=' + API, {
-                method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.refresh)
-            }).then(function (r) {
-                if (!r.ok || !r.j.id_token) return null;
-                save({ email: s.email, uid: r.j.user_id || s.uid, refresh: r.j.refresh_token || s.refresh });
-                return profile(r.j.id_token, r.j.user_id || s.uid);
-            }).catch(function () { return null; });
-        }
-
-        function overlay(done) {
-            var wrap = document.createElement('div');
-            wrap.style.cssText = 'position:fixed;inset:0;background:#0f172aee;display:flex;align-items:center;justify-content:center;z-index:9999;font-family:sans-serif';
-            wrap.innerHTML = '<div style="background:#fff;padding:32px;border-radius:12px;width:360px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1)">' +
-                '<h3 style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#1e293b">KTMC Queue 登入</h3>' +
-                '<label style="font-size:13px;color:#64748b;font-weight:500">帳號 (Email 或 Username)</label>' +
-                '<input id="qa-id" style="width:100%;margin:6px 0 16px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" autocomplete="username">' +
-                '<label style="font-size:13px;color:#64748b;font-weight:500">密碼 Password</label>' +
-                '<input id="qa-pw" type="password" style="width:100%;margin:6px 0 20px;padding:10px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box" autocomplete="current-password">' +
-                '<div id="qa-err" style="color:#ef4444;font-size:13px;min-height:18px;margin-bottom:10px"></div>' +
-                '<button id="qa-ok" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:0;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer">登入 Sign in</button></div>';
-            document.body.appendChild(wrap);
-            function go() {
-                document.getElementById('qa-err').textContent = '';
-                document.getElementById('qa-ok').disabled = true;
-                document.getElementById('qa-ok').textContent = '驗證中...';
-                signIn(document.getElementById('qa-id').value, document.getElementById('qa-pw').value).then(function (s) {
-                    save({ email: s.email, uid: s.uid, refresh: s.refresh });
-                    return profile(s.token, s.uid);
-                }).then(function (g) {
-                    if (!g.approved) { 
-                        document.getElementById('qa-err').textContent = '帳戶未批准或權限不足 (' + g.status + ')'; 
-                        document.getElementById('qa-ok').disabled = false;
-                        document.getElementById('qa-ok').textContent = '登入 Sign in';
-                        return; 
-                    }
-                    document.body.removeChild(wrap); done(g);
-                }).catch(function (e) { 
-                    document.getElementById('qa-err').textContent = e.message || String(e); 
-                    document.getElementById('qa-ok').disabled = false;
-                    document.getElementById('qa-ok').textContent = '登入 Sign in';
-                });
-            }
-            document.getElementById('qa-ok').onclick = go;
-            document.getElementById('qa-pw').onkeydown = function (e) { if (e.key === 'Enter') go(); };
-            document.getElementById('qa-id').focus();
-        }
-
-        function start(cb) { trySession().then(function (g) { if (g) return cb(g); overlay(cb); }); }
-        return { start: start, DB: DB, API: API };
-    })();
-    </script>
-
-    <!-- ========================================== -->
-    <!-- 2. 業務邏輯與 UI 渲染 (initApp)          -->
-    <!-- ========================================== -->
-    <script>
-    // 全域變數
-    let GATE = null;
-    const DB = window.QAuth.DB;
-
-    // Firebase REST API 輔助函數
-    async function dbGet(path) {
-        const res = await fetch(`${DB}/${path}.json?auth=${GATE.token}`);
-        return res.json();
-    }
-    async function dbPatch(path, data) {
-        await fetch(`${DB}/${path}.json?auth=${GATE.token}`, {
-            method: 'PATCH',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(data)
-        });
-    }
-    async function dbPut(path, data) {
-        await fetch(`${DB}/${path}.json?auth=${GATE.token}`, {
-            method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(data)
-        });
-    }
-
-    // 核心初始化函數 (由 QAuth.start 觸發)
-    function initApp(gate) {
-        GATE = gate;
-        
-        // 1. 渲染用戶資訊
-        document.getElementById('user-email').textContent = gate.email;
-        document.getElementById('user-role').textContent = gate.role;
-        
-        // 2. 權限控制：如果不是 Admin/Head，隱藏管理區塊
-        if (!gate.isAdmin) {
-            document.getElementById('admin-section').style.display = 'none';
-        }
-
-        // 3. 綁定基礎事件
-        document.getElementById('btn-logout').onclick = () => {
-            localStorage.removeItem('qauth_session');
-            location.reload();
-        };
-
-        document.getElementById('btn-refresh').onclick = loadDashboard;
-        
-        document.getElementById('btn-take').onclick = async () => {
-            showMsg('正在取號...');
-            try {
-                // 簡單的取號邏輯演示 (實際生產環境建議用 Transaction)
-                const session = await dbGet('queue/session') || { prefix: 'A', next: 1 };
-                const nextNo = (session.next || 1);
-                const label = (session.prefix || 'A') + String(nextNo).padStart(3, '0');
-                
-                await dbPatch('queue/session', { next: nextNo + 1 });
-                await dbPut(`queue/tickets/${Date.now()}`, {
-                    no: nextNo, label: label, time: new Date().toISOString(), status: 'waiting'
-                });
-                showMsg(`成功取號: ${label}`, 'green');
-                loadDashboard();
-            } catch (e) {
-                showMsg('取號失敗: ' + e.message, 'red');
-            }
-        };
-
-        document.getElementById('btn-set-username').onclick = async () => {
-            const uid = document.getElementById('input-uid').value.trim();
-            const email = document.getElementById('input-email').value.trim();
-            const uname = document.getElementById('input-username').value.trim().toLowerCase();
-            
-            if (!uid || !email || !uname) return alert('請填寫完整資訊');
-            if (!/^[a-z0-9_]+$/.test(uname)) return alert('使用者名稱只能包含小寫字母、數字和底線');
-
-            try {
-                // 寫入 usernames 節點 (公開讀取，用於登入解析)
-                await dbPut(`usernames/${uname}`, { uid: uid, email: email });
-                // 更新 users 節點中的 username 欄位
-                await dbPatch(`users/${uid}`, { username: uname });
-                alert('綁定成功！');
-                document.getElementById('input-uid').value = '';
-                document.getElementById('input-email').value = '';
-                document.getElementById('input-username').value = '';
-                loadUsers();
-            } catch (e) {
-                alert('綁定失敗: ' + e.message);
-            }
-        };
-
-        // 4. 載入初始數據
-        loadDashboard();
-        if (gate.isAdmin) loadUsers();
-    }
-
-    // 載入儀表板數據
-    async function loadDashboard() {
-        try {
-            const [session, tickets] = await Promise.all([
-                dbGet('queue/session'),
-                dbGet('queue/tickets')
-            ]);
-
-            document.getElementById('stat-session').textContent = session?.prefix || 'A';
-            
-            let waiting = 0, issued = 0;
-            if (tickets) {
-                Object.values(tickets).forEach(t => {
-                    issued++;
-                    if (t.status === 'waiting') waiting++;
-                });
-            }
-            document.getElementById('stat-waiting').textContent = waiting;
-            document.getElementById('stat-issued').textContent = issued;
-        } catch (e) {
-            console.error('Load dashboard error:', e);
-        }
-    }
-
-    // 載入用戶列表 (Admin only)
-    async function loadUsers() {
-        try {
-            const users = await dbGet('users');
-            const tbody = document.getElementById('users-table-body');
-            tbody.innerHTML = '';
-            
-            if (!users) return;
-
-            Object.entries(users).forEach(([uid, u]) => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-gray-50 cursor-pointer';
-                tr.onclick = () => {
-                    document.getElementById('input-uid').value = uid;
-                    document.getElementById('input-email').value = u.email || '';
-                    document.getElementById('input-username').value = u.username || '';
-                };
-                tr.innerHTML = `
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${u.email || '-'}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">${uid.substring(0,8)}...</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'}">${u.role || 'staff'}</span></td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${u.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">${u.status || 'pending'}</span></td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">${u.username || '未設置'}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        } catch (e) {
-            console.error('Load users error:', e);
-        }
-    }
-
-    function showMsg(text, color = 'green') {
-        const el = document.getElementById('action-msg');
-        el.textContent = text;
-        el.className = `mt-3 text-sm text-${color}-600`;
-        el.classList.remove('hidden');
-        setTimeout(() => el.classList.add('hidden'), 3000);
-    }
-
-    // 啟動守衛：檢查登入狀態，若未登入則彈出視窗
-    window.QAuth.start(function(g) {
-        window.GATE = g;
-        initApp(g);
-    });
-    </script>
-</body>
-</html>
+document.getElementById('btnCounters').onclick = () => {
+  const el = document.getElementById('counterPick');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+};
+</script>
+<script src="js/portal.js"></script>
+</body></html>
